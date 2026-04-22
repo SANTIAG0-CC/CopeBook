@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>CopeBook</title>
+    <style>
+        body { font-family: Arial; background: #f5f5f5; text-align: center; }
+        .card { background: white; padding: 20px; margin: 20px auto; width: 320px; border-radius: 10px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        input, button, select { margin: 5px; padding: 8px; width: 90%; }
+        button { background: #4CAF50; color: white; border: none; cursor: pointer; }
+        .rol-btn { background: #ddd; color: black; }
+        .selected { background: #4CAF50 !important; color: white !important; }
+        .item { text-align:left; padding:8px; border-bottom:1px solid #eee; }
+    </style>
+</head>
+<body>
+
+<h1>CopeBook 🚀</h1>
+
+<div class="card">
+    <h3>Registro</h3>
+    <input id="nombre" placeholder="Nombre">
+    <input id="correo" placeholder="Correo">
+    <input id="password" placeholder="Contraseña">
+
+    <p>Selecciona tu rol:</p>
+    <button class="rol-btn" onclick="seleccionarRol('tutor', this)">Tutor</button>
+    <button class="rol-btn" onclick="seleccionarRol('estudiante', this)">Estudiante</button>
+
+    <button onclick="registrar()">Registrarse</button>
+</div>
+
+<div class="card">
+    <h3>Login</h3>
+    <input id="correo_login" placeholder="Correo">
+    <input id="password_login" placeholder="Contraseña">
+    <button onclick="login()">Iniciar sesión</button>
+</div>
+
+<div class="card">
+    <h3>Buscar tutores</h3>
+    <input id="materia_buscar" placeholder="Ej: matematicas">
+    <button onclick="buscarTutores()">Buscar</button>
+    <div id="resultados_busqueda"></div>
+</div>
+
+<div class="card">
+    <h3>Ranking de tutores</h3>
+    <button onclick="verRanking()">Ver ranking</button>
+    <div id="ranking"></div>
+</div>
+
+<script>
+const URL = "http://127.0.0.1:8000";
+let rolSeleccionado = "";
+
+function seleccionarRol(rol, btn) {
+    rolSeleccionado = rol;
+    document.querySelectorAll('.rol-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+}
+
+async function registrar() {
+    const nombre = document.getElementById("nombre").value;
+    const correo = document.getElementById("correo").value;
+    const password = document.getElementById("password").value;
+
+    if (!rolSeleccionado) { alert("Selecciona un rol"); return; }
+
+    const res = await fetch(`${URL}/registro?nombre=${nombre}&correo=${correo}&contrase%C3%B1a=${password}&rol=${rolSeleccionado}`, { method: "POST" });
+    const data = await res.json();
+    alert(JSON.stringify(data));
+}
+
+async function login() {
+    const correo = document.getElementById("correo_login").value;
+    const password = document.getElementById("password_login").value;
+
+    const res = await fetch(`${URL}/login?correo=${correo}&contrase%C3%B1a=${password}`, { method: "POST" });
+    const data = await res.json();
+    alert(JSON.stringify(data));
+}
+
+async function buscarTutores() {
+    const materia = document.getElementById("materia_buscar").value.trim();
+    if (!materia) { alert("Escribe una materia"); return; }
+
+    const res = await fetch(`${URL}/buscar?materia=${encodeURIComponent(materia)}`);
+    const data = await res.json();
+
+    let html = "";
+    if (!data || data.length === 0) {
+        html = "<p>No se encontraron tutores</p>";
+    } else {
+        data.forEach(t => {
+            html += `<div class="item"><b>${t.nombre}</b><br>📧 ${t.correo}</div>`;
+        });
+    }
+    document.getElementById("resultados_busqueda").innerHTML = html;
+}
+
+async function verRanking() {
+    const res = await fetch(`${URL}/ranking`);
+    const data = await res.json();
+
+    let html = "";
+    data.forEach(t => {
+        html += `<p><b>${t.nombre}</b> ⭐ ${t.promedio} (${t.total_calificaciones})</p>`;
+    });
+    document.getElementById("ranking").innerHTML = html;
+}
+</script>
+
+</body>
+</html>
