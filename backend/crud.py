@@ -1,21 +1,28 @@
 from sqlalchemy.orm import Session
 from models import Usuario, Materia, Calificacion
-
+from sqlalchemy.exc import IntegrityError
 # -------------------------
 # USUARIOS
 # -------------------------
 
+from sqlalchemy.exc import IntegrityError
+
 def crear_usuario(db: Session, nombre, correo, contraseña, rol):
-    usuario = Usuario(
+    nuevo_usuario = Usuario(
         nombre=nombre,
         correo=correo,
         contraseña=contraseña,
         rol=rol
     )
-    db.add(usuario)
-    db.commit()
-    db.refresh(usuario)
-    return usuario
+
+    try:
+        db.add(nuevo_usuario)
+        db.commit()
+        db.refresh(nuevo_usuario)
+        return nuevo_usuario
+    except IntegrityError:
+        db.rollback()
+        return None
 
 
 def obtener_usuarios(db: Session):
@@ -48,15 +55,17 @@ def obtener_o_crear_materia(db: Session, nombre):
 def agregar_materia_a_tutor(db: Session, correo, nombre_materia):
     usuario = db.query(Usuario).filter(Usuario.correo == correo).first()
 
-    if not usuario or usuario.rol != "tutor":
+    if usuario is None or usuario.rol != "tutor":
         return None
-
+    
     materia = obtener_o_crear_materia(db, nombre_materia)
 
     usuario.materias.append(materia)
     db.commit()
 
     return usuario
+
+
 
 
 def buscar_tutores_por_materia(db: Session, nombre_materia):
