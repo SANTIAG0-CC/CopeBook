@@ -1,6 +1,7 @@
 from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
+from fastapi import HTTPException
 
 from database import SessionLocal, engine, Base
 import models, crud
@@ -35,8 +36,12 @@ def inicio():
 # REGISTRO
 @app.post("/registro")
 def registro(nombre: str, correo: str, contraseña: str, rol: str, db: Session = Depends(get_db)):
-    return crud.crear_usuario(db, nombre, correo, contraseña, rol)
+    usuario = crud.crear_usuario(db, nombre, correo, contraseña, rol)
 
+    if not usuario:
+        raise HTTPException(status_code=400, detail="El correo ya está registrado")
+
+    return usuario
 # VER USUARIOS
 @app.get("/usuarios")
 def ver_usuarios(db: Session = Depends(get_db)):
